@@ -142,7 +142,7 @@ setup(
         (
             "compressed-tensors==0.12.2"
             if BUILD_TYPE == "release"
-            else "compressed-tensors>=0.12.3a2"
+            else "compressed-tensors>=0.12.2"
         ),
     ],
     extras_require={
