@@ -116,6 +116,7 @@ def get_calibration_dataloader(
         num_calibration_samples=dataset_args.num_calibration_samples,
         do_shuffle=dataset_args.shuffle_calibration_samples,
         collate_fn=dataset_args.data_collator,
+        processor=processor,
     )
 
 
@@ -124,6 +125,7 @@ def format_calibration_data(
     num_calibration_samples: Optional[int] = None,
     do_shuffle: bool = True,
     collate_fn: Callable = default_data_collator,
+    processor: Processor = None,
 ) -> List[torch.Tensor]:
     """
     Creates a dataloader out of the calibration dataset split, trimming it to
@@ -144,6 +146,28 @@ def format_calibration_data(
                 f"the provided dataset only has {safe_calibration_samples}. "
             )
 
+    ###########################################
+    # Ensure batch_size = 2 and disable shuffle
+    batch_size = 2
+    do_shuffle = False
+    # collate data
+    if collate_fn is None:
+        if processor is None:
+                logger.warning("Processor is not passed, cannot set collate_fn, set batch_size = 1")
+                batch_size = 1
+        else:
+            tokenizer = getattr(processor, "tokenizer", processor)
+            if hasattr(tokenizer, "pad"):
+                collate_fn = DataCollatorWithPadding(tokenizer)
+            else:
+                logger.warning(
+                    "Could not find processor, attempting to collate with without padding "
+                    "(may fail for batch_size > 1)"
+                )
+                collate_fn = default_data_collator
+    print(f"format_calibration_data: {batch_size=}")
+    ###########################################
+
     if do_shuffle:
         tokenized_dataset = tokenized_dataset.shuffle()
     tokenized_calibration = tokenized_dataset.select(range(safe_calibration_samples))
@@ -157,7 +181,7 @@ def format_calibration_data(
         )
         num_workers = 0
     dataloader_params = {
-        "batch_size": 1,
+        "batch_size": batch_size,
         "sampler": RandomSampler(tokenized_calibration)
         if do_shuffle
         else SequentialSampler(tokenized_calibration),
