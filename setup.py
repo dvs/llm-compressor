@@ -7,7 +7,7 @@ from setuptools_scm import ScmVersion
 # Set the build type using an environment variable to give us
 # different package names based on the reason for the build.
 VALID_BUILD_TYPES = {"release", "nightly", "dev"}
-BUILD_TYPE = os.environ.get("BUILD_TYPE", "dev")
+BUILD_TYPE = os.environ.get("BUILD_TYPE", "release")
 if BUILD_TYPE not in VALID_BUILD_TYPES:
     raise ValueError(
         f"Unsupported build type {BUILD_TYPE!r}, must be one of {VALID_BUILD_TYPES}"
@@ -142,7 +142,7 @@ setup(
         (
             "compressed-tensors==0.12.2"
             if BUILD_TYPE == "release"
-            else "compressed-tensors>=0.12.2"
+            else "compressed-tensors>=0.12.3a2"
         ),
     ],
     extras_require={
